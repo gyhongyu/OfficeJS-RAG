@@ -1,0 +1,34 @@
+## 2025-09-10 会话历史总结
+
+**会话目标**: 持续构建 Office.js RAG 知识库。
+
+**主要进展与决策**:
+
+1.  **项目上下文恢复**: 会话开始时，用户提供了项目根目录和 `history.txt` 作为上下文。
+2.  **ChromaDB 客户端连接问题**: 尝试运行 `_build-kb.ts` 脚本时，遇到 `ChromaValueError: Invalid URL: ./office_js_kb` 错误。
+    *   **诊断**: 发现 `chromadb` 库版本更新，不再支持 `path` 参数进行本地持久化，且即使降级版本，客户端仍尝试连接服务器。
+    *   **决策**: 放弃纯本地文件模式，转向客户端-服务器模式。将 `chromadb` 库升级回最新版本，并修改 `_build-kb.ts` 和 `rag.ts` 以使用 `new ChromaClient()` (默认连接 `localhost:8000`)。
+3.  **ChromaDB 服务器启动问题**: 脚本再次失败，提示无法连接到 ChromaDB。
+    *   **诊断**: 确认需要用户手动在单独终端启动 ChromaDB 服务器。
+    *   **决策**: 更新 `Office.js RAG 知识库：构建与使用指南_v2.md`，添加启动服务器的详细步骤。
+4.  **端口更改**: 用户要求将 ChromaDB 服务器端口从 `8000` 改为 `8013`。
+    *   **决策**: 修改 `_build-kb_v2.ts` 和 `rag.ts`，将 `ChromaClient` 连接路径改为 `http://localhost:8013`。更新指南文件。
+5.  **`chroma` 命令找不到**: 用户尝试启动服务器时，遇到 `chroma : 无法将“chroma”项识别为 cmdlet` 错误。
+    *   **诊断**: 发现 `chroma.exe` 不在系统 PATH 中。
+    *   **决策**: 建议用户使用 `python -m pip install chromadb` 确保安装到正确的 Python 环境，并使用 `& "C:\Users\eric peng\AppData\Roaming\Python\Python312\Scripts\chroma.exe" run --path ./office_js_kb --port 8013` 完整路径命令启动服务器。
+6.  **`ModuleNotFoundError: No module named 'chromadb'`**: 用户尝试 `python -m chromadb.cli run` 失败。
+    *   **诊断**: 确认 `python -m chromadb.cli` 无法直接执行，需要调用 `chroma.exe` 可执行文件。
+    *   **决策**: 再次强调使用 `& "C:\Users\eric peng\AppData\Roaming\Python\Python312\Scripts\chroma.exe" run --path ./office_js_kb --port 8013` 完整路径命令。
+7.  **TypeScript 编译错误 (`TS2724: 'IEmbeddingFunction'`)**: 尝试运行 `_build-kb_v2.ts` 失败。
+    *   **诊断**: `chromadb` 库中 `IEmbeddingFunction` 类型已更名为 `EmbeddingFunction`。
+    *   **决策**: 修改 `_build-kb_v2.ts` 和 `rag.ts`，将 `IEmbeddingFunction` 替换为 `EmbeddingFunction`。
+8.  **YAML 解析逻辑问题**: 知识库构建成功，但提取的片段数量远低于预期 (68个)。
+    *   **诊断**: 发现 `parseMarkdown` 函数过于简单，只从 `methods` 中提取示例，忽略了顶层 `remarks` 和 `fields` 中的示例。
+    *   **决策**: 计划重写 `parseMarkdown` 函数，使其能从 `doc.remarks`、`doc.methods` 和 `doc.fields` 中全面提取代码示例。
+9.  **LLM 规范化尝试**: 用户提出使用 LLM (`llama3.1`) 预处理 `.yml` 文件为规范化 JSON。
+    *   **决策**: 暂停代码修改，创建 `normalization_prompt.txt` 和 `_test-normalization.ts` 脚本，随机测试 5 个文件，并将 LLM 输出保存到 `normalized_docs_test/` 目录。
+    *   **结果**: 测试结果不理想，LLM 规范化方案被放弃。
+10. **新教程引入**: 用户引入 `Office JS API 本地脚本RAG知识库构建教程.md`，指示采用 Python 脚本进行解析。
+    *   **决策**: 清理 LLM 规范化相关的旧文件 (`normalization_prompt.txt`, `_test-normalization.ts`, `normalized_docs_test/`)。准备按照新教程的 Python 脚本方案继续。
+
+**当前状态**: 已清理旧文件，准备按照新教程安装 Python 依赖。
